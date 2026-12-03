@@ -14,6 +14,7 @@ import { fetchRss } from "@rfidhot/backend/sources/rss";
 import { fetchJsonList } from "@rfidhot/backend/sources/json-list";
 import { noiseFiltered } from "@rfidhot/backend/sources/collect";
 import { unsupportedConfig } from "@rfidhot/backend/sources/config-keys";
+import { readFileSync } from "node:fs";
 
 const source = (config: Record<string, unknown>) => ({ id: "test-list", config }) as never;
 
@@ -76,6 +77,20 @@ await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", () => resolve
 const site = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
 config.allowPrivateNetworkFetch = true;
 after(() => new Promise<void>((resolve) => server.close(() => resolve())));
+
+test("European Commission DPP extracts dated items from current and legacy news cards", () => {
+  const industry = JSON.parse(readFileSync(new URL("../industry/sources.json", import.meta.url), "utf8"));
+  const dpp = industry.sources.find((row: { id: string }) => row.id === "web-ec-dpp");
+  const html = [
+    '<article class="ecl-card"><div class="ecl-content-block ecl-card__content-block"><time datetime="2026-08-21T12:00:00Z"></time><div class="ecl-content-block__title"><a href="/news/battery-guidance_en">Battery Passport guidance</a></div></div></article>',
+    '<article class="ecl-content-item"><time datetime="2026-07-20T12:00:00Z"></time><div class="ecl-content-block__title"><a href="/news/dpp-registry_en">DPP Registry live</a></div></article>',
+    '<article class="ecl-card"><div class="ecl-content-block"><div class="ecl-content-block__title"><a href="/news_en">More news</a></div></div></article>',
+  ].join("");
+  assert.deepEqual(fromHtml(html, dpp.config.url, dpp).map((row) => [row.url, row.title, row.publishedAt?.toISOString()]), [
+    ["https://single-market-economy.ec.europa.eu/news/battery-guidance_en", "Battery Passport guidance", "2026-08-21T12:00:00.000Z"],
+    ["https://single-market-economy.ec.europa.eu/news/dpp-registry_en", "DPP Registry live", "2026-07-20T12:00:00.000Z"],
+  ]);
+});
 
 test("Jina card links become posts with their own titles", () => {
   const md = [

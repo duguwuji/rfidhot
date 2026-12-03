@@ -445,7 +445,7 @@
       ],
       "site_fulltext": false,
       "syndicate_fulltext": false,
-      "enabled": true
+      "enabled": false
     },
     {
       "id": "web-zebra-press",
@@ -750,7 +750,7 @@
       "kind": "web_list",
       "config": {
         "url": "https://single-market-economy.ec.europa.eu/single-market/digital-product-passport_en",
-        "itemSelector": ".ecl-content-item:has(a[href^=\"/news/\"])",
+        "itemSelector": ".ecl-content-item:has(a[href^=\"/news/\"]), .ecl-card .ecl-content-block:has(.ecl-content-block__title a[href^=\"/news/\"])",
         "linkSelector": ".ecl-content-block__title a",
         "titleSelector": ".ecl-content-block__title",
         "publishedAtSelector": "time",
